@@ -5,14 +5,14 @@
     {
       "key": "mumu",
       "name": "目目小说",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "minAppVersion": "0.9.2",
       "type": "novel",
       "category": "novel",
       "description": "中文小说，支持推荐、分类筛选、搜索和分章阅读",
       "file": "mumu.js",
       "apiVersion": 2,
-      "sha256": "6d8d58008df193e36e5b82bb80a5a4787d55cfebb5c37d40cc1524e4f7256ee6"
+      "sha256": "c26db6a5d127c9da7166df5ecaf91df7f3c29bf607a5e2b8414de6f17528fc9b"
     },
     {
       "key": "diyibanzhu",

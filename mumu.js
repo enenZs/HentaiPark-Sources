@@ -195,7 +195,7 @@
     return { ranking, home: valid[0]?.home };
   }
 
-  async function fastestMirrors(source) {
+  async function fastestMirrors(source, allowProbe) {
     const ranking = source.store.get('mirrorRanking');
     const minutes = Number(source.config.speedCacheMinutes);
     if (Array.isArray(ranking?.order) && ranking.order.every(domain => domains.includes(domain)) &&
@@ -204,15 +204,17 @@
       const ttl = ranking.order.length ? (cacheMinutes.includes(minutes) ? minutes : 30) : 1;
       if (age >= 0 && age < ttl * 60000) return { ranking };
     }
+    // 原生宿主逐个等待请求，阅读时不让九次首页测速占用详情或正文的时间。
+    if (!allowProbe) return {};
     if (!pendingTest) pendingTest = measureMirrors(source).finally(() => { pendingTest = null; });
     return pendingTest;
   }
 
-  async function withMirror(source, load) {
+  async function withMirror(source, load, { reading = false } = {}) {
     const selected = currentMirror(source.config.mirror);
     const automatic = selected === 'auto' || selected === 'speed';
     if (!automatic && !domains.includes(selected)) throw Park.error('CONFIG', '筛选参数无效');
-    const { ranking, home } = selected === 'speed' ? await fastestMirrors(source) : {};
+    const { ranking, home } = selected === 'speed' ? await fastestMirrors(source, !reading) : {};
     const saved = source.store.get('lastMirror');
     const previous = currentMirror(saved);
     const preferred = domains.includes(previous) ? previous : defaultDomain;
@@ -221,8 +223,10 @@
     for (const [index, domain] of candidates.entries()) {
       const origin = originFor(domain);
       let failure;
-      const read = async (path, body, timeout) => {
+      let firstTimeout = reading && candidates.length > 1 ? 4500 : undefined;
+      const read = async (path, body, timeout = firstTimeout) => {
         if (failure) throw failure;
+        firstTimeout = undefined;
         try {
           return await documentAt(source, origin, path, body, timeout);
         } catch (error) {
@@ -241,7 +245,8 @@
         }
         return result;
       } catch (error) {
-        if (index === candidates.length - 1 || !canSwitch(error)) throw error;
+        const retryDirectory = reading && error.emptyPageCount;
+        if (index === candidates.length - 1 || (!retryDirectory && !canSwitch(error))) throw error;
       }
     }
   }
@@ -351,6 +356,10 @@
 
   function pageCount(doc, page) {
     const match = text(doc, '.pagelistbox').match(/第\s*(\d+)\s*\/\s*(\d+)\s*页/);
+    // 同一本书的部分线路会返回“第1/0页”，换线后仍须完整校验目录。
+    if (page === 1 && match?.[1] === '1' && match[2] === '0' && doc.querySelector('.chapter-list')) {
+      throw Park.error('PARSE', '分页解析失败', { emptyPageCount: true });
+    }
     if (!match || Number(match[1]) !== page || Number(match[2]) < page) throw Park.error('PARSE', '分页解析失败');
     return Number(match[2]);
   }
@@ -578,7 +587,7 @@
   }
 
   Park.register({
-    key: 'mumu', name: '目目小说', version: '0.1.11', minAppVersion: '0.9.2',
+    key: 'mumu', name: '目目小说', version: '0.1.12', minAppVersion: '0.9.2',
     type: 'novel', category: 'novel', language: 'zh', color: '#30795C',
     description,
     i18n: Object.fromEntries(Object.entries(translations).map(([locale, values]) =>
@@ -732,7 +741,7 @@
           ...(author ? { authorSearch: { keyword: author, filters: { scope: 'author' } } } : {}),
           badge: text(doc, '.detail .status').replace(/\.+$/, ''), tags: [], uploaded: '', chapters,
           related: relatedBooks(doc, id) };
-      });
+      }, { reading: true });
     },
 
     async textChapter(id, chapterId) {
@@ -750,7 +759,7 @@
           endsParagraph = part.endsParagraph;
         }
         return { title: first.title, paragraphs };
-      });
+      }, { reading: true });
     },
   });
 
