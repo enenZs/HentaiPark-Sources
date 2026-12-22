@@ -19,7 +19,7 @@ https://raw.githubusercontent.com/enenZs/HentaiPark-Sources/main/index.json
 - 作品标识区分入口。切换设置只改变新浏览和新搜索所用站点，已收藏作品及连载订阅仍使用原入口。即使两站数字编号相同，也不合并作品或阅读进度。建议用完整的 HTTPS 详情页链接添加作品订阅。
 - 验证、后台检查、系统通知等由客户端提供。只读取公开内容，不提供账号或付费解锁。原站没有真实封面时使用文字封面。
 
-## 目目小说 0.1.10
+## 目目小说 0.1.11
 
 以下设置仅用于 `mumu.js`，与第一版主的入口设置无关。可单独使用 [mumu.js 脚本直链](https://raw.githubusercontent.com/enenZs/HentaiPark-Sources/main/mumu.js)。
 
@@ -50,7 +50,9 @@ https://raw.githubusercontent.com/enenZs/HentaiPark-Sources/main/index.json
 
 ## 切换线路
 
-进入「目目小说 → 右上角 ⋯ → 站点设置 → 访问线路」。同一插件支持 `www.mumu111111.com` 至 `www.mumu999999.com` 共 9 个域名，每个域名的数字相同并重复六次。更新原插件即可，不要卸载或重复添加。
+进入「目目小说 → 右上角 ⋯ → 站点设置 → 访问线路」。新版使用 `www.mumu1111111.com` 至 `www.mumu9999999.com` 共 9 条线路，每个数字重复七次。请直接更新原插件，无需卸载。如果客户端提示域名变更，请核对新域名后确认。
+
+旧版六位数字域名已跳转到地址发布页。插件仍能从旧链接提取作品编号，并将旧的固定线路对应到同号新域名。阅读和测速只访问新域名，不会访问发布页的 IP 地址。
 
 - **自动测速（推荐）**：默认模式。首次访问或排名过期后，在当前设备请求 9 个线路的首页，最多同时测 3 条，单次请求超时设为 3 秒。只比较 HTTP 200 且能解析出推荐列表的页面，按响应耗时从快到慢使用。首屏直接复用最快线路的推荐列表。
 - **测速缓存时间**：默认 30 分钟，可切换为 10 分钟、60 分钟或 6 小时。仅在访问时检查是否过期，不在后台定时请求。测速只请求首页，不向九条线路广播搜索词或阅读记录。测速缓存只记录线路顺序和时间。
@@ -62,7 +64,7 @@ https://raw.githubusercontent.com/enenZs/HentaiPark-Sources/main/index.json
 
 ## 功能与限制
 
-- 版本 `0.1.10`，使用 [HentaiPark 插件协议](https://github.com/twobirdsfly/Hentai-Park/blob/main/docs/SOURCE_API.md) API v2。
+- 版本 `0.1.11`，使用 [HentaiPark 插件协议](https://github.com/twobirdsfly/Hentai-Park/blob/main/docs/SOURCE_API.md) API v2。
 - 兼容目录模板为 GBK、书名和章节名为 UTF-8 的混合编码页面，避免误报「小说目录为空或受限」。
 - 推荐、书库和搜索结果的标题只显示书名。支持作者行的客户端在下方显示「作者：作者名 · 53.73 万字」。没有作者时，字数放在简介前。推荐只补充同页已有的信息，不逐本请求详情。
 - 列表与详情的总字数以万为单位，四舍五入至最多两位小数，不足一万时显示原字数。

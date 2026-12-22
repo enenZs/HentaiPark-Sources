@@ -1,7 +1,11 @@
 (function () {
   'use strict';
 
-  const domains = Array.from({ length: 9 }, (_, index) => `mumu${String(index + 1).repeat(6)}.com`);
+  const mirrorDomains = digits => Array.from({ length: 9 }, (_, index) => `mumu${String(index + 1).repeat(digits)}.com`);
+  const domains = mirrorDomains(7);
+  // 旧域名只用于识别历史链接和线路设置，不再请求。
+  const legacyDomains = mirrorDomains(6);
+  const currentMirror = value => domains[legacyDomains.indexOf(value)] ?? value;
   const defaultDomain = domains[2];
   const originFor = domain => `https://www.${domain}`;
   const probeTimeout = 3000;
@@ -205,12 +209,13 @@
   }
 
   async function withMirror(source, load) {
-    const selected = source.config.mirror;
+    const selected = currentMirror(source.config.mirror);
     const automatic = selected === 'auto' || selected === 'speed';
     if (!automatic && !domains.includes(selected)) throw Park.error('CONFIG', '筛选参数无效');
     const { ranking, home } = selected === 'speed' ? await fastestMirrors(source) : {};
     const saved = source.store.get('lastMirror');
-    const preferred = domains.includes(saved) ? saved : defaultDomain;
+    const previous = currentMirror(saved);
+    const preferred = domains.includes(previous) ? previous : defaultDomain;
     const fallback = [preferred, ...domains.filter(domain => domain !== preferred)];
     const candidates = !automatic ? [selected] : ranking?.order.length ? ranking.order : fallback;
     for (const [index, domain] of candidates.entries()) {
@@ -573,7 +578,7 @@
   }
 
   Park.register({
-    key: 'mumu', name: '目目小说', version: '0.1.10', minAppVersion: '0.9.2',
+    key: 'mumu', name: '目目小说', version: '0.1.11', minAppVersion: '0.9.2',
     type: 'novel', category: 'novel', language: 'zh', color: '#30795C',
     description,
     i18n: Object.fromEntries(Object.entries(translations).map(([locale, values]) =>
@@ -593,7 +598,8 @@
     network: { mode: 'native', headers: {
       'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
     } },
-    linkPatterns: domains.map(domain => `(?:www\\.)?${domain.replace('.', '\\.')}/\\d+/([1-9]\\d{0,11})(?:_\\d+)?/`),
+    linkPatterns: [...domains, ...legacyDomains].map(domain =>
+      `^(?:https?://)?(?:www\\.)?${domain.replace('.', '\\.')}/\\d+/([1-9]\\d{0,11})(?:_\\d+)?/`),
     idPattern: '^[1-9]\\d{0,11}$',
     defaultFeed: 'recommended',
     feeds: [{ key: 'recommended', label: '推荐' }, ...sorts.map((key, index) => ({
